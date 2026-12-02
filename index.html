@@ -781,6 +781,8 @@
         node.classList.remove("main", "hidden");
       });
 
+      const sellNote = sellExWrap.querySelector(".field-note");
+      if (sellNote) sellNote.textContent = taxMode === "margin" ? "Incl." : "Excl.";
       if (taxMode === "margin") {
         purchaseExWrap.classList.add("main");
         sellExWrap.classList.add("main");
@@ -966,7 +968,8 @@
           el("sellIn").value = inc;
           setVal("sellEx", inc/VAT);
         } else {
-          el("sellEx").value = Math.ceil(net - 1e-9);
+          // Margeregeling: verkoopprijs incl. = kosten + marge incl. btw
+          el("sellEx").value = Math.ceil(purchaseEx + Math.max(net-purchaseEx,0)*VAT - 1e-9);
         }
       };
       if (marginLock.mode === "pct") {
@@ -987,7 +990,9 @@
       const purchaseEx=getPurchaseCostEx(), discountedSellEx=getDiscountedSellEx();
       if (!purchaseEx || !discountedSellEx || purchaseEx<=0) { clear(["mPct","mEur"]); return; }
       const net=discountedSellEx; if (!(net>0)) { clear(["mPct","mEur"]); return; }
-      const profit=net-purchaseEx, pct=(profit/net)*100;
+      // Margeregeling (Margin-modus): verkoopprijs is incl. btw; over de positieve marge is 21/121 btw verschuldigd.
+      const gross=net-purchaseEx, mvat=(taxMode==="margin"&&gross>0)?gross-gross/VAT:0;
+      const profit=gross-mvat, pct=(profit/(net-mvat))*100;
       if (profit<=0 || pct<=0) { setMarginDash(); return; }
       setText("mPct", String(Math.floor(clamp(pct,0,99))));
       setText("mEur", String(Math.floor(profit)));
