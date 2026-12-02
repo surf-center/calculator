@@ -1089,18 +1089,28 @@
       updateRequiredFields();
 
       const obj = {};
-      if (p) obj.purchaseEx=parseFloat(p);
-      if (pi) obj.purchaseIn=parseFloat(pi);
-      if (pdp) obj.pDiscPct=parseFloat(pdp);
-      if (pde) obj.pDiscEur=parseFloat(pde);
-      if (s) obj.sellIn=parseFloat(s);
-      if (se) obj.sellEx=parseFloat(se);
-      if (dp) obj.discPct=parseFloat(dp);
-      if (de) obj.discEur=parseFloat(de);
-      if (sh) el("shipCost").value = sh;
+      const pos = v => { const n = parseFloat(v); return Number.isFinite(n) && n > 0 ? n : null; }; // 0 = geen korting/waarde
+      if (pos(p)!==null) obj.purchaseEx=pos(p);
+      if (pos(pi)!==null) obj.purchaseIn=pos(pi);
+      if (pos(pdp)!==null) obj.pDiscPct=pos(pdp);
+      if (pos(pde)!==null) obj.pDiscEur=pos(pde);
+      if (pos(s)!==null) obj.sellIn=pos(s);
+      if (pos(se)!==null) obj.sellEx=pos(se);
+      if (pos(dp)!==null) obj.discPct=pos(dp);
+      if (pos(de)!==null) obj.discEur=pos(de);
+      // Geopend via een link (bv. vanuit het sales-dashboard): oude waarden uit een vorige sessie eerst leeghalen,
+      // anders blijft bv. het incl.-veld van vorige keer staan naast de nieuwe excl.-prijs.
+      if (Object.keys(obj).length || sh !== null) {
+        updating = true;
+        ["purchaseEx","purchaseIn","pDiscValue","pDiscPct","pDiscEur","sellIn","sellEx","discValue","discPct","discEur","mPct","mEur","shipCost"].forEach(id => { if (el(id)) el(id).value = ""; });
+        pDiscSrc = null; discSrc = null; marginLock = null;
+        updating = false;
+      }
+      if (pos(sh)!==null) el("shipCost").value = sh;
 
       if (Object.keys(obj).length) setPrices(obj);
-      else if (sh) { lastEdited = "shipCost"; recalc(); }
+      else if (sh !== null) { lastEdited = "shipCost"; recalc(); }
+      if (Object.keys(obj).length || sh !== null) saveToLocal();
     }
 
     function saveToLocal(){
